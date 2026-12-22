@@ -26,8 +26,7 @@ We treated it as a production bug: a fluid simulation, 1,000 virtual men, a root
   <img src="media/shake-vs-sweep.gif" alt="The same man twice. Eight shakes leave 40 drops behind. Two sweeps leave 5." width="88%">
 </p>
 
-> [!IMPORTANT]
-> **8 shakes left 867 of 1,000 men wet. 2 sweeps left 347.** Nobody got worse.
+<h3 align="center">8 shakes left 867 of 1,000 men wet. 2 sweeps left 347.</h3>
 
 ## See it, then try it
 
@@ -39,19 +38,10 @@ We treated it as a production bug: a fluid simulation, 1,000 virtual men, a root
     <td width="50%"><a href="https://1kleos1.github.io/Last-Drop/"><img src="media/game.gif" alt="One round of the game"></a></td>
   </tr>
   <tr>
-    <td><b>The film.</b> 14 million views on X in a little over a day.</td>
+    <td><b>The film.</b> 14 million views on X in a little over a day. <a href="media/the-last-drop.mp4">Get the mp4</a>.</td>
     <td><b>The game.</b> Real physics, a new man every round.</td>
   </tr>
 </table>
-
-The film is an illustration, and says so on screen. Readers added a note that the post oversold it. Fair. So we built the simulation it didn't have, and checked our own post.
-
-| The post said | We found |
-| --- | --- |
-| "every man has" it | ❌ Surveys range from 7% to 58% |
-| "the drop hides in a bend" | ✅ 95% of what is left sits in the bend or on the climb out of it |
-| "even 8 shakes can't reach it" | ✅ Nearly. 8 shakes rescued 6 men in 1,000 |
-| "the 3-finger fix" | ✅ It works, if you press properly. [It isn't ours](#already-fixed-upstream) |
 
 ## Root cause
 
@@ -69,9 +59,9 @@ Start behind the puddle, not on top of it. Three fingers back leaves 6 drops. Ri
 
 ## The release test
 
-Each pair of boxers is one man. All 1,000 were new to us, with their own bends, muscles and bad habits, and every man tried every fix.
+1,000 new men, each with his own bend, muscles and bad habits. Every man tried every fix.
 
-![1,000 pairs of boxers under four fixes](figures/6-the-release-test.png)
+![1,000 pairs of boxers drying as a finger sweeps across: 867 wet, then 495, then 347](media/dry-boxers.gif)
 
 | Fix | Drops left | Wet boxers |
 | --- | ---: | ---: |
@@ -96,17 +86,17 @@ We tried it as a joke. If the puddle is stuck behind a hill, tip the hill. It be
 
 ## Known issues
 
-> [!WARNING]
-> **It all depends on a firm finger.** Close less than about 80% of the pipe and the sweep does almost nothing. At 90% or more, 11 of 421 men stayed wet. We assumed 80 to 98%, and found no measurement to check it against.
-
+- **Press like you mean it.** Close 90% of the pipe or more and only 11 of 421 men stayed wet. Below about 80% the sweep does almost nothing. Our men pressed 80 to 98%, which is our assumption.
 - **Our crowd is unlucky.** Many have weak muscles, so 87% wet is not how common this is.
 - **The pipe is stiff and always open.** A real one is soft and closes when empty.
 - **The anchor is assumed.** We let at most 20% of a shake reach the bend.
 - **No real men were tested.** Real trials exist, and they are just below.
 
 <details>
-<summary><b>More pictures: who has it, where to start, how hard to press, what shaking would need</b></summary>
+<summary><b>More pictures: all four fixes, who has it, where to start, how hard to press, what shaking would need</b></summary>
 <br>
+
+![1,000 pairs of boxers under four fixes](figures/6-the-release-test.png)
 
 ![Surveys: 58.1% in Finland, 22.4% in Taiwan, 6.8% in Poland](figures/1-every-man.png)
 
@@ -136,10 +126,13 @@ There is a better long-term fix. In a [1997 trial](https://pesquisa.bvsalud.org/
 
 The sweep empties the buffer. The exercises train the muscle that should have done it for you.
 
-> [!NOTE]
-> A few drops are common and usually harmless. See a doctor if it is new or getting worse, if it burns, if there is blood, if you struggle to start or to empty, or if you leak at other times. This is a physics joke with real physics in it, not medical advice.
+A few drops are common and usually harmless. See a doctor if it is new or getting worse, if it burns, if there is blood, if you struggle to start or to empty, or if you leak at other times. This is a physics joke with real physics in it, not medical advice.
 
 ## Run it
+
+<p align="center">
+  <img src="media/terminal.gif" alt="The solver drawing itself in a terminal: a finger sweeps and the puddle leaves" width="72%">
+</p>
 
 You need a C++17 compiler. On Windows, use WSL.
 

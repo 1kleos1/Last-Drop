@@ -12,9 +12,9 @@ W, H, FPS = 1200, 600, 20
 JOBS = (("Shake", ["--shake", "8"]), ("Sweep", ["--sweep", "2", "--shake", "3"]))
 
 
-def write_gif(frames, path, ms, colors=48):
+def write_gif(frames, path, ms, colors=48, back=BLUE):
     """A small GIF with clear corners. Pixels that did not change are left out of each frame."""
-    rgb = [Image.new("RGB", f.size, BLUE) for f in frames]
+    rgb = [Image.new("RGB", f.size, back) for f in frames]
     for a, f in zip(rgb, frames):
         a.paste(f, (0, 0), f)
     sheet = Image.new("RGB", (rgb[0].width, rgb[0].height * 6))

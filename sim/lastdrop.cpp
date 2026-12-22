@@ -51,8 +51,8 @@ int main(int argc, char **argv) {
             int X = int((px + nx * k * R) * .62), Y = int((34 - py - ny * k * R) * .31);
             if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
             auto &z = g[Y * W + X];
-            if (std::fabs(k) > 1.2) { if (z == " ") z = pinch && k < 0 ? "\033[92m^\033[0m" : "\033[36m:\033[0m"; }
-            else if (f > .06 && k < -1 + 2 * f) z = "\033[93m#\033[0m";
+            if (std::fabs(k) > 1.2) { if (z == " ") z = pinch && k < 0 ? "\033[97m█\033[0m" : "\033[34m▒\033[0m"; }
+            else if (f > .06 && k < -1 + 2 * f) z = "\033[93m█\033[0m";
           }
         }
         std::string o = "\033[H";
