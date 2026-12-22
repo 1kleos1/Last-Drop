@@ -32,6 +32,12 @@ We treated it as a production bug: a fluid simulation, 1,000 virtual men, a root
 
 <!-- VIDEO: put the cursor on the empty line below and drop the mp4 here -->
 
+
+
+https://github.com/user-attachments/assets/dee214ea-fbf0-4735-add1-6e4a4f4ab090
+
+
+
 <table>
   <tr>
     <td width="50%"><a href="https://x.com/1kleos1/status/2135042435210445136"><img src="media/film.png" alt="A scene from the film: shaking alone against sweep, then shake"></a></td>
