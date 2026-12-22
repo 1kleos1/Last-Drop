@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last Drop: keep the boxers dry</title>
+<meta name="description" content="A real fluid simulation of the last drop. Shake it, sweep it, or bow. Then zip up and find out.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230B3FA8'/%3E%3Cpath d='M16 4c1 5 8 8 8 15a8 8 0 0 1-16 0c0-7 7-10 8-15z' fill='%23FFC800'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Overpass;font-weight:400;src:url(fonts/overpass-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overpass;font-weight:600;src:url(fonts/overpass-latin-600-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Overpass;font-weight:900;src:url(fonts/overpass-latin-900-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:light;--blue:#0B3FA8;--deep:#072B78;--ink:#071B46;--yellow:#FFC800;--tile:#F4F8FB;--grout:#DCE6EE;--pale:#A9C3F5}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:400 17px/1.5 Overpass,system-ui,sans-serif;color:var(--ink);background:var(--tile);
+  background-image:linear-gradient(var(--grout) 2px,transparent 2px),linear-gradient(90deg,var(--grout) 2px,transparent 2px);background-size:92px 92px;background-position:-1px -1px;
+  padding:clamp(12px,3vw,36px)}
+main{max-width:1120px;margin:auto}
+.sign{position:relative;background:var(--blue);color:#fff;border-radius:22px;padding:10px;box-shadow:0 2px 0 #06245f,0 16px 34px -18px rgba(7,27,70,.6)}
+.plate{border:3px solid #fff;border-radius:14px;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:22px 26px 0}
+h1{font-weight:900;font-size:clamp(34px,6vw,66px);line-height:.95;letter-spacing:-.02em;margin:0}
+.count{text-align:right;line-height:1;white-space:nowrap}
+.count b{display:block;font-weight:900;font-size:clamp(34px,6vw,66px);line-height:.95;color:var(--yellow);font-variant-numeric:tabular-nums}
+.count span{display:block;margin-top:8px;color:var(--pale)}
+#say{margin:12px 26px 0;color:var(--pale);max-width:60ch;min-height:3em}
+canvas{display:block;width:100%;aspect-ratio:1000/500;touch-action:none;cursor:grab}
+canvas.held{cursor:grabbing}
+.bar{display:flex;flex-wrap:wrap;gap:10px;padding:14px 22px 22px}
+button{font:600 18px/1 Overpass,system-ui,sans-serif;padding:15px 20px 12px;border-radius:9px;border:3px solid #fff;background:transparent;color:#fff;cursor:pointer;white-space:nowrap;user-select:none;-webkit-user-select:none}
+button:hover{background:var(--deep)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default;background:transparent}
+button.zip{margin-left:auto;background:var(--yellow);border-color:var(--yellow);color:var(--ink);font-weight:900}
+button.zip:hover:enabled{background:#ffd94d}
+:focus-visible{outline:4px solid var(--yellow);outline-offset:3px}
+.end{position:absolute;inset:0;display:none;place-items:center;background:rgba(7,27,70,.72);border-radius:22px;padding:16px;overflow:auto}
+.end.on{display:grid}
+.floor{width:min(410px,100%);text-align:center;color:var(--ink);background:var(--yellow);clip-path:polygon(11% 0,89% 0,100% 100%,0 100%);padding:26px 58px 28px}
+.floor.dry{background:#fff}
+.floor h2{font-weight:900;font-size:clamp(34px,8vw,48px);line-height:.95;margin:12px 0 8px;letter-spacing:-.02em}
+.floor p{margin:0 0 16px;line-height:1.35}
+.floor button{border-color:var(--ink);color:var(--ink)}
+.floor button:hover{background:var(--ink);color:#fff}
+.floor svg{width:104px;display:block;margin:auto}
+.under{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 40px;padding:26px 12px;max-width:1040px}
+.under p{margin:0;background:var(--tile)}
+a{color:var(--blue);font-weight:600;text-underline-offset:3px}
+@media(max-width:620px){header{padding:18px 16px 0}#say{margin:10px 16px 0;min-height:4.5em}.bar{padding:12px 14px 16px}button{padding:14px 13px 11px;font-size:16px}button.zip{margin-left:0;flex:1}canvas{aspect-ratio:1000/860}}
+@media(prefers-reduced-motion:no-preference){.end.on .floor{animation:fall .45s cubic-bezier(.3,1.5,.5,1)}@keyframes fall{from{transform:translateY(-60px) rotate(-7deg)}}}
+</style>
+</head>
+<body>
+<main>
+  <section class="sign" aria-label="Game">
+    <div class="plate">
+      <header>
+        <h1>The Last Drop</h1>
+        <div class="count"><b id="n">0</b><span>drops still in there</span></div>
+      </header>
+      <p id="say" role="status">He has just finished. Get the rest out before you zip up.</p>
+      <canvas id="c" role="img" aria-label="Cross-section of the tube. Yellow liquid sits in the bend."></canvas>
+      <div class="bar">
+        <button id="shake">Shake</button><button id="sweep">Sweep</button><button id="bow" aria-pressed="false">Bow</button>
+        <button id="zip" class="zip">Zip up</button>
+      </div>
+    </div>
+    <div class="end" id="end"><div class="floor" id="floor">
+      <svg viewBox="0 0 100 84" aria-hidden="true"><path d="M8 4h84l8 76H58L50 48 42 80H0z" fill="currentColor"/><path id="band" d="M6 19h88" stroke="var(--yellow)" stroke-width="3.5"/><circle id="stain" cx="63" cy="40" r="0" fill="var(--yellow)" stroke="currentColor" stroke-width="2"/></svg>
+      <h2 id="verdict"></h2><p id="why"></p><button id="again">Next man</button>
+    </div></div>
+  </section>
+  <div class="under">
+    <p>The liquid is not an animation. Every frame solves the same equations as the study, for a new random anatomy each round.</p>
+    <p>The sweep is urethral milking, which the <a href="https://www.rdash.nhs.uk/services/specialist-continence/pelvic-floor-dysfunction/post-micturition-dribble/">NHS has taught for years</a>. Leaks that are new, painful or bloody are one for a doctor, not a game.</p>
+    <p id="repo"></p>
+  </div>
+</main>
+<script src="drop.js"></script>
+<script>
+const { Sim, FINGER, DROP_UL, ramp, rad, clamp } = LastDrop, $ = id => document.getElementById(id);
+const cv = $("c"), g = cv.getContext("2d"), BLUE = "#0B3FA8", DEEP = "#072B78", YEL = "#FFC800", PALE = "#A9C3F5";
+let sim, W, H, k, ox, oy, grab = null, aim = 0, bow = 0, script = null, over = false, shakes = 0, sweeps = 0, start = 0, falling = [], lastOut = 0, swing = 0, moved = 0;
+const rnd = (a, b) => a + (b - a) * Math.random();
+
+function next() {
+  sim = new Sim({ rise: rnd(14, 30), climb: rnd(22, 32), hang: rnd(42, 68), free_len: rnd(50, 80), r_bulb: rnd(4, 5.5), r_pen: rnd(2.2, 3), drag: rnd(1, 4), grip: rnd(.1, .5), couple: rnd(0, .2), reflex: rnd(0, .4) });
+  grab = script = null; aim = bow = shakes = sweeps = swing = 0; over = false; falling = []; lastOut = 0;
+  for (let i = 0; i < 6000; i++) sim.step();          // the three polite seconds
+  start = sim.left(); lastOut = sim.out; $("end").classList.remove("on"); $("bow").setAttribute("aria-pressed", "false");
+  for (const b of ["shake", "sweep", "bow", "zip"]) $(b).disabled = false;
+  say("He has just finished. Get the rest out before you zip up."); fit();
+}
+const say = t => { if ($("say").textContent !== t) $("say").textContent = t; };
+
+function fit() {
+  const r = cv.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
+  W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  k = Math.min(W / 122, H / 106); ox = W / 2 - 44 * k; oy = 25 * k;
+}
+addEventListener("resize", fit);
+
+function shape() {                                     // centreline on screen
+  const p = [], h = sim.hands; let x = 0, y = 0;
+  for (let i = 0; i < sim.n; i++) {
+    const a = Math.atan2(sim.ty[i], sim.tx[i]) + h.phi * sim.w[i] - h.tip * .999, c = Math.cos(a), s = Math.sin(a);
+    x += c; y += s; p.push({ x: ox + x * k, y: oy - y * k, nx: -s, ny: -c, up: c >= 0 ? 1 : -1, s: i + .5 });
+  }
+  return p;
+}
+const FAT = 1.35;
+function draw() {
+  const p = shape(), h = sim.hands; g.clearRect(0, 0, W, H); g.lineJoin = g.lineCap = "round";
+  const R = i => sim.R[i] * FAT * k * (1 - .72 * h.press * Math.max(0, 1 - ramp(Math.abs(p[i].s - h.finger) / 8 - .5)));
+  const at = (i, f) => { const q = p[i], r = R(i) * f; return [q.x + q.nx * r, q.y + q.ny * r]; };
+  // the stub above, with its valve shut
+  const a0 = Math.atan2(sim.ty[0], sim.tx[0]) - h.tip, bx = -Math.cos(a0) * 20 * k, by = Math.sin(a0) * 20 * k;
+  const l = at(0, 1), r = at(0, -1);
+  g.beginPath(); for (let i = 0; i < p.length; i++) g.lineTo(...at(i, 1)); for (let i = p.length; i--;) g.lineTo(...at(i, -1)); g.closePath(); g.fillStyle = DEEP; g.fill();
+  g.beginPath(); g.moveTo(...l); g.lineTo(l[0] + bx, l[1] + by); g.lineTo(r[0] + bx, r[1] + by); g.lineTo(...r); g.fill();
+  // liquid, filled from the low side
+  g.fillStyle = YEL;
+  const full = i => { let v = 0, c = 0; for (let j = Math.max(0, i - 2); j <= Math.min(sim.n - 1, i + 2); j++) { v += Math.min(1, sim.A[j] / sim.cap0[j]); c++; } return v / c; };
+  for (let i = 0; i < p.length;) {
+    if (full(i) < .045) { i++; continue; }
+    const a = i; while (i < p.length && full(i) >= .045) i++;
+    if (i - a < 3) continue;
+    g.beginPath(); for (let j = a; j < i; j++) g.lineTo(...at(j, -p[j].up)); for (let j = i; j-- > a;) g.lineTo(...at(j, (-1 + 2 * full(j)) * p[j].up)); g.closePath(); g.fill();
+  }
+  g.strokeStyle = "#fff"; g.lineWidth = Math.max(4, 1.1 * k);
+  for (const sgn of [1, -1]) { const q = sgn > 0 ? l : r; g.beginPath(); g.moveTo(q[0] + bx, q[1] + by); for (let i = 0; i < p.length; i++) g.lineTo(...at(i, sgn)); g.stroke(); }
+  g.beginPath(); g.moveTo(...l); g.lineTo(...r); g.stroke();
+  // finger
+  const under = s => { const i = clamp(Math.round(s), 0, sim.n - 1), q = p[i], e = Math.min(0, s); return [q.x - q.nx * (R(i) + 5.4 * k) * q.up + e * k * .4, q.y - q.ny * (R(i) + 5.4 * k) * q.up - e * k, q]; };
+  const show = h.press > .02 || (grab && grab.kind === "finger");
+  let [fx, fy, fq] = under(show ? h.finger : 0);
+  if (!show) { let low = 0; for (let i = 0; i < sim.pivot; i++) low = Math.max(low, at(i, -1)[1]); fx = p[0].x - 2 * k; fy = low + 7 * k; }
+  const ang = Math.atan2(-fq.ny, -fq.nx) * 1; g.save(); g.translate(fx, fy); g.rotate(show ? ang - Math.PI / 2 : .12);
+  g.lineWidth = Math.max(3, .8 * k); g.strokeStyle = show ? YEL : "#fff"; g.fillStyle = BLUE; g.globalAlpha = show || !(bow || over) ? 1 : 0;
+  g.beginPath(); g.roundRect(-4.6 * k, -4.6 * k, 9.2 * k, 21 * k, 4.6 * k); g.fill(); g.stroke();
+  g.beginPath(); g.roundRect(-2.4 * k, -2.6 * k, 4.8 * k, 5 * k, 2.2 * k); g.stroke(); g.restore();
+  g.fillStyle = "#fff"; g.font = `600 ${clamp(2.9 * k, 13, 21)}px Overpass`; g.textBaseline = "middle";
+  if (!show && !over && !bow) { g.textAlign = "left"; g.fillText("Press and slide forward", fx + 7.5 * k, fy + 9 * k); arrow(fx + 7.5 * k, fy + 3 * k, fx + 24 * k, fy + 3 * k); }
+  const tip = p[p.length - 1], mid = p[Math.round(sim.n * .82)];
+  if (!grab && !script && !over && !bow) { g.textAlign = "left"; g.fillText("Grab and shake", mid.x + 7 * k, mid.y - 3 * k); }
+  // what has already left
+  g.fillStyle = YEL;
+  for (const f of falling) { g.beginPath(); g.moveTo(f.x, f.y - 2.3 * k); g.quadraticCurveTo(f.x + 1.5 * k, f.y - .4 * k, f.x + 1.2 * k, f.y + .3 * k); g.arc(f.x, f.y + .3 * k, 1.2 * k, 0, Math.PI); g.quadraticCurveTo(f.x - 1.5 * k, f.y - .4 * k, f.x, f.y - 2.3 * k); g.fill(); }
+  draw.tip = tip; draw.p = p;
+}
+function arrow(x, y, X, Y) { g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.moveTo(X - 2 * k, Y - 2 * k); g.lineTo(X, Y); g.lineTo(X - 2 * k, Y + 2 * k); g.stroke(); }
+
+// ---- hands ----
+const near = (x, y, lo, hi) => { let b = 1e9, s = 0; for (const q of draw.p) if (q.s >= lo && q.s <= hi) { const d = Math.hypot(q.x - x, q.y - y); if (d < b) b = d, s = q.s; } return [s, b]; };
+const spot = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.addEventListener("pointerdown", e => {
+  if (over) return; const [x, y] = spot(e), [, far] = near(x, y, sim.pivot + 14, 1e9), [, close] = near(x, y, 0, sim.pivot);
+  cv.setPointerCapture(e.pointerId); cv.classList.add("held"); script = null; moved = 0;
+  grab = far < close && far < 22 * k ? { kind: "tip", x, y } : { kind: "finger", x, y, s: x < draw.p[0].x + 2 * k ? -8 : near(x, y, 0, sim.base)[0], press: 0 };
+  if (grab.kind === "finger") grab.from = grab.s; move(e); e.preventDefault();
+});
+function move(e) {
+  if (!grab) return; const [x, y] = spot(e);
+  if (grab.kind === "tip") { const q = draw.p[Math.round(sim.pivot)], a = Math.atan2(q.y - y, x - q.x), a0 = -rad(sim.m.hang) - sim.hands.tip; aim = clamp(Math.atan2(Math.sin(a - a0), Math.cos(a - a0)), -.62, .62); }
+  else grab.want = x < draw.p[0].x + 2 * k ? -8 : near(x, y, 0, sim.base)[0];
+}
+cv.addEventListener("pointermove", move);
+function drop() { if (!grab) return; if (grab.kind === "finger" && sim.hands.finger - grab.from > 20) { sweeps++; grade(grab.from); } grab = null; aim = 0; cv.classList.remove("held"); }
+cv.addEventListener("pointerup", drop); cv.addEventListener("pointercancel", drop);
+function grade(from) { say(from > sim.scrotum - 1.4 * FINGER ? "You started ahead of the puddle, so you pushed nothing. Start further back." : sweeps < 2 ? "That moved it. Once more: some always slips back under the finger." : "That is about all a finger can do."); }
+$("shake").onclick = () => { script = { kind: "shake", t: 0 }; };
+$("sweep").onclick = () => { script = { kind: "sweep", t: 0 }; };
+$("bow").onclick = () => { bow = bow ? 0 : 1; $("bow").setAttribute("aria-pressed", String(!!bow)); if (bow) say("Tip the pelvis far enough and the bend is no longer a bend."); };
+$("zip").onclick = finish; $("again").onclick = () => { next(); $("shake").focus(); };
+
+function hands(dt) {
+  const h = sim.hands; let s = aim, fin = null;
+  if (script) {
+    script.t += dt;
+    if (script.kind === "shake") { s = .36 * Math.sin(2 * Math.PI * 3.5 * script.t); if (script.t > 1 / 3.5) { script = null; s = 0; } }
+    else { const a = sim.scrotum - 3 * FINGER, run = (sim.base - a) / 42, q = script.t; fin = [a + 42 * clamp(q - .2, 0, run), .92 * ramp(q / .2) * (1 - ramp((q - .2 - run) / .2))]; if (q > run + .5) { sweeps++; grade(a); script = null; } }
+  }
+  const K = 55, al = K * K * (s - h.phi) - 1.6 * K * h.om;                // a hand is a spring with opinions
+  h.om += al * dt; h.phi += h.om * dt; h.al = al;
+  if (Math.abs(h.phi) > .13 && Math.sign(h.phi) !== swing) { swing = Math.sign(h.phi); moved++; if (moved % 2 === 0) { shakes++; if (shakes === 4) say("The tip moves. The puddle is bolted to the pelvis and does not."); if (shakes === 12) say("Twelve shakes. The study tried a hundred. It did not help him either."); } }
+  if (grab && grab.kind === "finger") { grab.press = Math.min(.92, grab.press + dt * 6); grab.s += clamp((grab.want ?? grab.s) - grab.s, -90 * dt, 90 * dt); fin = [grab.s, grab.press]; }
+  h.finger = fin ? fin[0] : -1e9; h.press = fin ? fin[1] : 0;
+  h.tip += clamp(bow * rad(38) - h.tip, -1.1 * dt, 1.1 * dt);
+}
+function finish() {
+  if (over) return; over = true; grab = script = null; aim = 0;
+  for (const b of ["shake", "sweep", "bow", "zip"]) $(b).disabled = true;
+  const left = sim.left(), n = Math.round(left / DROP_UL), wet = left > 500, did = [shakes && `${shakes} shake${shakes > 1 ? "s" : ""}`, sweeps && `${sweeps} sweep${sweeps > 1 ? "s" : ""}`, bow && "one bow"].filter(Boolean).join(", ").replace(/^o/, "O") || "Nothing at all";
+  $("floor").className = "floor" + (wet ? "" : " dry"); $("verdict").textContent = wet ? "Wet boxers" : "Dry boxers";
+  $("why").textContent = `${did}. ${Math.round(start / DROP_UL)} drops at the start, ${n} left.`;
+  $("stain").setAttribute("r", wet ? clamp(4 + n * .32, 6, 17) : 0); $("band").setAttribute("stroke", wet ? "var(--yellow)" : "#fff");
+  setTimeout(() => { $("end").classList.add("on"); $("again").focus(); }, 250);
+}
+let last = 0;
+function frame(now) {
+  const dt = Math.min(.034, (now - last) / 1000 || 0); last = now;
+  const steps = Math.round(dt / sim.dt); for (let i = 0; i < steps; i++) { hands(sim.dt); sim.step(); }
+  while (sim.out - lastOut > DROP_UL) { lastOut += DROP_UL; if (falling.length < 60 && draw.tip) falling.push({ x: draw.tip.x + rnd(-1, 1) * k, y: draw.tip.y + rnd(0, 3) * k, v: 40 }); }
+  for (const f of falling) { f.v += 1500 * dt; f.y += f.v * dt; } falling = falling.filter(f => f.y < H + 20);
+  $("n").textContent = Math.round(sim.left() / DROP_UL); draw(); requestAnimationFrame(frame);
+}
+const host = location.hostname.match(/^(.+)\.github\.io$/), repo = host ? `https://github.com/${host[1]}/${location.pathname.split("/")[1]}` : "../README.md";
+$("repo").innerHTML = `<a href="${repo}">Read the postmortem</a> for what happened to 1,000 other men.`;
+next(); requestAnimationFrame(frame);
+document.fonts && document.fonts.ready.then(fit);
+window.__game = { next, get sim() { return sim; } };
+</script>
+</body>
+</html>
