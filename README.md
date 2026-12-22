@@ -183,6 +183,6 @@ Found a leak? [Open an issue](../../issues/new/choose).
 
 ## Credits
 
-[@1kleos1](https://x.com/1kleos1) asked the question and made the film with GPT-6.3 Astra. The simulation, the game and the pictures here were built with Claude. The NHS did the actual medicine. The idea of giving a bathroom problem a proper repo comes from [Poseidon's Kiss](https://github.com/noclipepe/poseidons-kiss), which has the other end covered.
+[@1kleos1](https://x.com/1kleos1) asked the question and made the film with GPT-6.3 Astra. The NHS did the actual medicine.
 
 Code is [MIT](LICENSE). Fonts are Overpass, under the [Open Font License](figures/fonts/OFL.txt).
