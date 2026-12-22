@@ -55,7 +55,7 @@ class Postmortem(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.readme = (ROOT / "README.md").read_text()
+        cls.readme = (ROOT / "README.md").read_text(encoding="utf-8") + (ROOT / "docs/MODEL.md").read_text(encoding="utf-8")
 
     def says(self, text):
         self.assertIn(text, self.readme)

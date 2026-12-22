@@ -68,6 +68,21 @@ The tube starts 70% full, as if the stream had just stopped.
 
 All volumes are in microlitres. One drop is 50 µL.
 
+## Every fix, all 1,000 men
+
+| Fix | Left behind, median | Drops | Wet boxers |
+| --- | ---: | ---: | ---: |
+| Do nothing | 1.15 mL | 23 | 873 of 1,000 |
+| Wait 30 seconds | 1.13 mL | 23 | 863 of 1,000 |
+| 8 shakes | 1.14 mL | 23 | 867 of 1,000 |
+| 20 shakes | 1.13 mL | 23 | 862 of 1,000 |
+| 1 sweep, 3 shakes | 0.50 mL | 10 | 495 of 1,000 |
+| **2 sweeps, 3 shakes** | 0.37 mL | 7 | **347 of 1,000** |
+| 3 sweeps, 3 shakes | 0.32 mL | 6 | 269 of 1,000 |
+| 30° bow, 3 shakes | 0.37 mL | 7 | 282 of 1,000 |
+
+Against 8 shakes, two sweeps moved 520 men from wet to dry and none the other way.
+
 ## Does the grid matter?
 
 | Grid | 8 shakes, median | wet | 2 sweeps, median | wet |

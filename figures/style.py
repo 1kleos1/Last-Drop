@@ -27,11 +27,13 @@ class Sign:
 
     def __init__(self, w, h, bg=BLUE, border=True, scale=2):
         self.w, self.h, self.scale = w, h, scale
-        self.fig = plt.figure(figsize=(w / 100, h / 100), dpi=100 * scale, facecolor=bg)
+        self.fig = plt.figure(figsize=(w / 100, h / 100), dpi=100 * scale, facecolor="none")
         self.ax = self.fig.add_axes([0, 0, 1, 1]); self.ax.set_xlim(0, w); self.ax.set_ylim(h, 0); self.ax.axis("off")
         self.bg = bg
+        self.plate = FancyBboxPatch((36, 36), w - 72, h - 72, boxstyle="round,pad=36,rounding_size=36", fc=bg, ec="none", zorder=0)
+        self.ax.add_patch(self.plate)                          # rounded corners, clear outside
         if border:
-            self.box(14, 14, w - 28, h - 28, None, WHITE, 3, 22)
+            self.box(14, 14, w - 28, h - 28, None, WHITE, 3, 24)
 
     def text(self, x, y, s, size=20, weight=400, color=WHITE, ha="left", va="baseline", mono=False, **k):
         return self.ax.text(x, y, s, fontproperties=font(weight, mono), fontsize=size * .72, color=color, ha=ha, va=va, **k)
@@ -70,8 +72,13 @@ class Sign:
         if wet:
             self.dot(*q(.13, .0), s * .135, stain, self.bg, max(.6, s * .03), z + .2)
 
+    def clip(self):
+        for a in [*self.ax.lines, *self.ax.patches]:
+            if a is not self.plate:
+                a.set_clip_path(self.plate)
+
     def save(self, path):
-        self.fig.savefig(path, dpi=100 * self.scale, facecolor=self.bg); plt.close(self.fig); print(path)
+        self.clip(); self.fig.savefig(path, dpi=100 * self.scale, transparent=True); plt.close(self.fig); print(path)
 
 
 def ramp(x):

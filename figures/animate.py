@@ -3,11 +3,33 @@ import shutil
 import subprocess
 from concurrent.futures import ProcessPoolExecutor
 
+from PIL import Image
+
 from style import *
 
 ROOT, TMP = HERE.parent, Path("/tmp/lastdrop-frames")
 W, H, FPS = 1200, 600, 20
 JOBS = (("Shake", ["--shake", "8"]), ("Sweep", ["--sweep", "2", "--shake", "3"]))
+
+
+def write_gif(frames, path, ms, colors=48):
+    """A small GIF with clear corners. Pixels that did not change are left out of each frame."""
+    rgb = [Image.new("RGB", f.size, BLUE) for f in frames]
+    for a, f in zip(rgb, frames):
+        a.paste(f, (0, 0), f)
+    sheet = Image.new("RGB", (rgb[0].width, rgb[0].height * 6))
+    for i in range(6):
+        sheet.paste(rgb[i * (len(rgb) - 1) // 5], (0, i * rgb[0].height))
+    pal = sheet.quantize(colors - 1, dither=Image.Dither.NONE); clear = colors - 1
+    out, last = [], None
+    for n, a in enumerate(rgb):
+        q = np.array(a.quantize(palette=pal, dither=Image.Dither.NONE)); now = q.copy()
+        if last is None:
+            q[np.array(frames[0])[..., 3] < 128] = clear
+        else:
+            q[now == last] = clear
+        im = Image.fromarray(q, "P"); im.putpalette(pal.getpalette()[:3 * clear] + [0, 0, 0]); out.append(im); last = now
+    out[0].save(path, save_all=True, append_images=out[1:], duration=ms, loop=0, transparency=clear, disposal=1, optimize=False)
 
 
 def trace(args, name):
@@ -37,7 +59,7 @@ def frame(job):
             s.bg = YELLOW if wet else WHITE; s.boxers(x0 + 82, 508, 66, wet, INK, YELLOW, 10); s.bg = BLUE
             s.text(x0 + 130, 502, "Wet" if wet else "Dry", 34, 900, INK, zorder=11); s.text(x0 + 130, 534, "boxers", 25, 600, INK, zorder=11)
     s.line([W / 2, W / 2], [42, H - 42], STEEL, 2)
-    s.fig.savefig(TMP / f"{n:04d}.png", dpi=100); plt.close(s.fig)
+    s.clip(); s.fig.savefig(TMP / f"{n:04d}.png", dpi=100, transparent=True); plt.close(s.fig)
 
 
 if __name__ == "__main__":
@@ -48,7 +70,6 @@ if __name__ == "__main__":
     with ProcessPoolExecutor() as ex:
         list(ex.map(frame, jobs, chunksize=8))
     src = ["-framerate", str(FPS), "-i", str(TMP / "%04d.png")]
-    gif = "split[a][b];[a]palettegen=max_colors=48:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-vf", gif, str(ROOT / "media/shake-vs-sweep.gif")], check=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(ROOT / "media/shake-vs-sweep.mp4")], check=True)
+    write_gif([Image.open(p) for p in sorted(TMP.glob("*.png"))], ROOT / "media/shake-vs-sweep.gif", 1000 // FPS)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-vf", "format=rgba,premultiply=inplace=1,format=yuv420p", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(ROOT / "media/shake-vs-sweep.mp4")], check=True)
     print(total, "frames")

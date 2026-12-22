@@ -187,7 +187,44 @@ def firmness():
     s.save(HERE / "7-how-firmly.png")
 
 
-ALL = {f.__name__: f for f in (hero, every_man, hundred_shakes, where_to_start, resonance, the_bow, release, firmness)}
+def patch():
+    """The instructions, as they should hang above every urinal."""
+    out = "/tmp/lastdrop-patch.csv"
+    subprocess.run([str(ROOT / "lastdrop"), "--quiet", "--sweep", "1", "--shake", "3", "--seal", ".93", "--trace", out], check=True, stdout=subprocess.DEVNULL)
+    d = np.genfromtxt(out, delimiter=",", skip_header=1); t = Tube()
+    s = Sign(1400, 560)
+    grip = d[:, 2] > -1e6
+    pick = [np.searchsorted(d[:, 0], 2.9), np.where(grip)[0][4], np.where(grip & (d[:, 2] > 36))[0][0], len(d) - 1]
+    says = [("Wait", "three seconds"), ("Press", "three fingers back"), ("Slide", "forward, then repeat"), ("Shake", "gently, then zip")]
+    for p, (i, (name, sub)) in enumerate(zip(pick, says)):
+        x0 = 40 + p * 334; row = d[i]; finger, area, k = row[2], row[5:], 2.35
+        s.dot(x0 + 36, 72, 25, YELLOW); s.text(x0 + 36, 82, str(p + 1), 28, 900, INK, "center", zorder=5)
+        s.text(x0 + 74, 86, name, 38, 900); s.text(x0 + 12, 512, sub, 23, 600)
+        if p:
+            s.line([x0 - 8, x0 - 8], [50, 510], STEEL, 2)
+        press = finger > -1e6
+        sq = pinch(t, finger, .93 * press)
+        if p == 3:
+            for g in (-.3, .22):
+                xs, ys, _ = t.xy(g); s.line(x0 + 76 + xs[60:] * k, 226 - ys[60:] * k, STEEL, 12, 2.5)
+        xs, ys, R = t.draw(s, x0 + 76, 226, k, area, 0, 0, wall=5, stub=22, squeeze=sq)
+        if press:
+            c = int(np.clip(finger, 0, t.n - 1)); X, Y, a = under(t, xs, ys, c, R[c] * 1.35 * sq[c], k)
+            fingertip(s, X + min(0, finger) * k * .3, Y - min(0, finger) * k, 3.0, a, WHITE, 5, 8)
+        if p == 0:
+            s.dot(x0 + 92, 400, 44, "none", WHITE, 6); s.line([x0 + 92, x0 + 92, x0 + 114], [372, 400, 412], WHITE, 6)
+        if p == 2:
+            s.line([x0 + 60, x0 + 160], [440, 440], YELLOW, 7); s.line([x0 + 142, x0 + 160, x0 + 142], [422, 440, 458], YELLOW, 7)
+    s.save(ROOT / "media/how-to.png")
+
+
+def buttons():
+    for name, label, bg, fg in (("play", "Play the game", YELLOW, INK), ("film", "Watch the film", BLUE, WHITE), ("model", "Read the model", BLUE, WHITE), ("data", "Get the data", BLUE, WHITE)):
+        s = Sign(300, 84, bg, border=False); s.box(7, 7, 286, 70, None, fg, 3, 28)
+        s.text(150, 53, label, 29, 900, fg, "center"); s.save(ROOT / f"media/button-{name}.png")
+
+
+ALL = {f.__name__: f for f in (hero, every_man, hundred_shakes, where_to_start, resonance, the_bow, release, firmness, patch, buttons)}
 if __name__ == "__main__":
     for n in sys.argv[1:] or list(ALL) + ["social"]:
         if n == "social":
