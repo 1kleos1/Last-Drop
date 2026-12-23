@@ -187,6 +187,6 @@ pip install matplotlib numpy && python3 figures/make.py   # redraw the pictures
 
 ## Credits
 
-[@1kleos1](https://x.com/1kleos1) asked the question and made the film with GPT-6.3 Astra. The NHS did the actual medicine.
+[@1kleos1](https://x.com/1kleos1) asked the question and made the film with GPT-6.3 Astra. [Claude](https://claude.ai) built the simulation, the game and the pictures. The NHS did the actual medicine.
 
 Code is [MIT](LICENSE). Fonts are Overpass, under the [Open Font License](figures/fonts/OFL.txt).
