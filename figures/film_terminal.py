@@ -4,36 +4,34 @@ import subprocess
 
 from PIL import ImageDraw, ImageFont
 
-from animate import ROOT, Image, write_gif
-from style import HERE
+from comic import *
 
 ARGS = ["--wait", "1", "--sweep", "2", "--shake", "3", "--seal", ".93"]
 CW, CH, COLS, ROWS, PAD, BAR = 13, 26, 72, 24, 26, 50
-INK, PAPER = "#E6EDF3", "#0B1222"
-COLOR = {"93": "#FFC800", "34": "#2F62D0", "97": "#FFFFFF", "0": INK}
-font = ImageFont.truetype(str(HERE / "fonts/OverpassMono-400.ttf"), 21)
+TEXT, PAPER = "#FFFFFF", "#111118"
+COLOR = {"93": PEE, "34": SKY, "97": WHITE, "0": TEXT}
+face = ImageFont.truetype(str(HERE / "fonts/Mono-400.ttf"), 22)
 W, H = COLS * CW + 2 * PAD, BAR + (ROWS + 4) * CH + PAD
 frames = []
 
 
 def window(lines):
-    im = Image.new("RGBA", (W, H)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([0, 0, W - 1, H - 1], 18, PAPER); d.line([0, BAR, W, BAR], "#1C2A4A", 2)
-    for i, c in enumerate(("#FF5F57", "#FEBC2E", "#28C840")):
-        d.ellipse([24 + i * 28, 17, 40 + i * 28, 33], c)
+    s = Sheet(W, H, PAPER, scale=1); s.box(-10, -10, W + 20, BAR + 8, LIME, 6, 1); s.text(W / 2, 34, "last drop", 26, "bold", ha="center")
+    for i, c in enumerate((PEE, WHITE, SKY)): s.dot(36 + i * 34, 25, 10, c, 4)
+    im = Image.fromarray(s.pixels(0)); d = ImageDraw.Draw(im)
     for y, line in enumerate(lines):
-        x, color = 0, INK
+        x, color = 0, TEXT
         for tok in re.findall(r"\033\[\??\d*[a-zA-Z]|.", line):
             m = re.fullmatch(r"\033\[(\d+)m", tok)
             if m:
-                color = COLOR.get(m[1], INK); continue
+                color = COLOR.get(m[1], TEXT); continue
             if tok.startswith("\033"):
                 continue
             X, Y = PAD + x * CW, BAR + 12 + y * CH
             if tok in "█▒":
                 d.rectangle([X, Y, X + CW - (tok == "▒") * 3, Y + CH - (tok == "▒") * 3], color)
             elif tok != " ":
-                d.text((X, Y), tok, color, font)
+                d.text((X, Y), tok, color, face)
             x += 1
     frames.append(im)
 
@@ -48,5 +46,4 @@ for p in parts[::2]:
 last = parts[-1].split("\n")
 for _ in range(26):
     window([cmd] + last[:ROWS + 1] + [last[-2].replace("\033[?25h", "").strip()])
-write_gif(frames, ROOT / "media/terminal.gif", 66, colors=32, back=PAPER)
-print(len(frames), "frames")
+write_gif(frames, ROOT / "media/terminal.gif", 66, 32, PAPER)

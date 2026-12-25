@@ -1,75 +1,48 @@
-"""Films the same man twice: eight shakes, then two sweeps.   python3 figures/animate.py"""
-import shutil
+"""Shake against sweep, the same man twice.   python3 figures/animate.py"""
 import subprocess
-from concurrent.futures import ProcessPoolExecutor
 
-from PIL import Image
-
-from style import *
-
-ROOT, TMP = HERE.parent, Path("/tmp/lastdrop-frames")
-W, H, FPS = 1200, 600, 20
-JOBS = (("Shake", ["--shake", "8"]), ("Sweep", ["--sweep", "2", "--shake", "3"]))
+from comic import *
 
 
-def write_gif(frames, path, ms, colors=48, back=BLUE):
-    """A small GIF with clear corners. Pixels that did not change are left out of each frame."""
-    rgb = [Image.new("RGB", f.size, back) for f in frames]
-    for a, f in zip(rgb, frames):
-        a.paste(f, (0, 0), f)
-    sheet = Image.new("RGB", (rgb[0].width, rgb[0].height * 6))
-    for i in range(6):
-        sheet.paste(rgb[i * (len(rgb) - 1) // 5], (0, i * rgb[0].height))
-    pal = sheet.quantize(colors - 1, dither=Image.Dither.NONE); clear = colors - 1
-    out, last = [], None
-    for n, a in enumerate(rgb):
-        q = np.array(a.quantize(palette=pal, dither=Image.Dither.NONE)); now = q.copy()
-        if last is None:
-            q[np.array(frames[0])[..., 3] < 128] = clear
-        else:
-            q[now == last] = clear
-        im = Image.fromarray(q, "P"); im.putpalette(pal.getpalette()[:3 * clear] + [0, 0, 0]); out.append(im); last = now
-    out[0].save(path, save_all=True, append_images=out[1:], duration=ms, loop=0, transparency=clear, disposal=1, optimize=False)
-
-
-def trace(args, name):
-    out = f"/tmp/lastdrop-{name}.csv"
-    subprocess.run([str(ROOT / "lastdrop"), "--quiet", "--wait", "1.2", "--seal", ".93", "--trace", out, *args], check=True, stdout=subprocess.DEVNULL)
+def trace(name, *flags):
+    out = f"/tmp/lastdrop-{name}.csv"; subprocess.run([str(ROOT / "lastdrop"), "--quiet", "--trace", out, *flags], check=True, stdout=subprocess.DEVNULL)
     return np.genfromtxt(out, delimiter=",", skip_header=1)
 
 
-def frame(job):
-    n, sec, rows, last = job
-    s = Sign(W, H, scale=1); t = Tube()
-    for p, (name, _) in enumerate(JOBS):
-        d = rows[p]; x0 = 28 + p * 586; tm, phi, finger, tip, left = d[:5]; area = d[5:]
-        done, wet = last[p] and sec > last[p], left > 500
-        s.text(x0 + 30, 82, name, 44, 900)
-        s.text(x0 + 528, 82, f"{left / 50:.0f}", 60, 900, YELLOW if left > 500 else WHITE, "right")
-        s.text(x0 + 528, 110, "drops left", 19, 400, PALE, "right")
-        press = 1 if finger > -1e6 else 0
-        sq = pinch(t, finger, .93 * press)
-        k = 3.85
-        xs, ys, R = t.draw(s, x0 + 130, 226, k, area, phi, tip, wall=6, stub=16, squeeze=sq)
-        if press:
-            i = int(np.clip(finger, 0, t.n - 1)); X, Y, a = under(t, xs, ys, i, R[i] * 1.35 * sq[i], k)
-            fingertip(s, X + min(0, finger) * k * .5, Y - min(0, finger) * k, k, a, WHITE, 5, 8)
-        if done:
-            s.box(x0 + 26, 452, 250, 112, YELLOW if wet else WHITE, r=10, z=9)
-            s.bg = YELLOW if wet else WHITE; s.boxers(x0 + 82, 508, 66, wet, INK, YELLOW, 10); s.bg = BLUE
-            s.text(x0 + 130, 502, "Wet" if wet else "Dry", 34, 900, INK, zorder=11); s.text(x0 + 130, 534, "boxers", 25, 600, INK, zorder=11)
-    s.line([W / 2, W / 2], [42, H - 42], STEEL, 2)
-    s.clip(); s.fig.savefig(TMP / f"{n:04d}.png", dpi=100, transparent=True); plt.close(s.fig)
+def at(d, t):
+    return d[min(len(d) - 1, np.searchsorted(d[:, 0], t))]
+
+
+def grip(s, t, k, x0, y0, row, **o):
+    """The pipe, and a finger if there is one."""
+    f = row[2]; on = f > -1e6; sq = pinch(t, f, .93 * on); xs, ys, R = t.draw(s, x0, y0, k, row[5:], row[1], row[3], squeeze=sq, **o)
+    if on:
+        i = int(np.clip(f, 0, t.n - 1)); X, Y, a = under(t, xs, ys, i, R[i], k); finger(s, X + min(0, f) * k * .5, Y - min(0, f) * k, k * .9, a, 5)
+    return xs, ys
+
+
+def film(frames, name, ms, colors=24):
+    write_gif(frames, ROOT / f"media/{name}.gif", ms, colors); h, w = frames[0].shape[:2]
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-framerate", f"{1000 / ms}", "-i", "-", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", ROOT / f"media/{name}.mp4"], stdin=subprocess.PIPE)
+    for f in frames:
+        a = f[..., 3:].astype(np.uint16); p.stdin.write((f[..., :3] * a // 255).astype(np.uint8).tobytes())
+    p.stdin.close(); p.wait()
+
+
+def duel(fps=16):
+    jobs = (("SHAKE", ["--shake", "8"]), ("SWEEP", ["--sweep", "2", "--shake", "3"])); T = [trace(n, "--wait", "1.2", "--seal", ".93", *a) for n, a in jobs]; tube = Tube(); out = []
+    for n in range(int((max(d[-1, 0] for d in T) + 2.4) * fps)):
+        sec = n / fps; s = Sheet(1240, 640, scale=1); s.line([(620, 44), (620, 596)], 6)
+        for p, ((name, _), d) in enumerate(zip(jobs, T)):
+            row = at(d, sec); x0 = 24 + p * 604; done = sec > d[-1, 0]; wet = row[4] > 500; left = round(row[4] / 50)
+            s.fat(x0 + 26, 112, name, 84, seed=p + 1); s.fat(x0 + 560, 118, str(left), 100, PEE if wet else WHITE, "right", seed=3, jig=.3); s.text(x0 + 560, 160, "drops left", 24, "bold", ha="right")
+            grip(s, tube, 3.7, x0 + 140, 272, row)
+            look = ("worried" if wet else "happy") if done else "flat" if row[2] > -1e6 else "yell" if abs(row[1]) > .03 else "relief"
+            man(s, x0 + 128, 598, .4, look, 1.4 if done and wet else 0, turn=row[1] * .35, lw=5, blink=int(sec * 10) % 37 == 0)
+            if done: s.bubble(x0 + 216, 520, 124, 66, (x0 + 158, 574), ["WET." if wet else "DRY!"], 34, at=.6)
+        out.append(s.pixels(n // 3 % 3))
+    film(out, "shake-vs-sweep", round(1000 / fps))
 
 
 if __name__ == "__main__":
-    shutil.rmtree(TMP, ignore_errors=True); TMP.mkdir()
-    T = [trace(a, n) for n, a in JOBS]; ends = [x[-1, 0] for x in T]
-    total = int((max(ends) + 2.2) * FPS)
-    jobs = [(n, n / FPS, [x[min(len(x) - 1, np.searchsorted(x[:, 0], n / FPS))] for x in T], ends) for n in range(total)]
-    with ProcessPoolExecutor() as ex:
-        list(ex.map(frame, jobs, chunksize=8))
-    src = ["-framerate", str(FPS), "-i", str(TMP / "%04d.png")]
-    write_gif([Image.open(p) for p in sorted(TMP.glob("*.png"))], ROOT / "media/shake-vs-sweep.gif", 1000 // FPS)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", *src, "-vf", "format=rgba,premultiply=inplace=1,format=yuv420p", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "16", "-movflags", "+faststart", str(ROOT / "media/shake-vs-sweep.mp4")], check=True)
-    print(total, "frames")
+    duel()
