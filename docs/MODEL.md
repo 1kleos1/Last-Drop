@@ -64,7 +64,8 @@ The tube starts 70% full, as if the stream had just stopped.
 | `seal.csv` | same 200 | How far the fingers close the tube | 2,200 |
 | `release.csv` | 1,000, fresh crowd | Nine fixes, every man tries all | 9,000 |
 | `grid.csv` | first 100 of those | Grid and time step | 600 |
-| | | **Total** | **20,754** |
+| | | **Total for the study** | **20,754** |
+| `types.csv` | the same 1,000 | Eight kinds of men | 8,000 |
 
 All volumes are in microlitres. One drop is 50 µL.
 
@@ -82,6 +83,25 @@ All volumes are in microlitres. One drop is 50 µL.
 | 30° bow, 3 shakes | 0.37 mL | 7 | 282 of 1,000 |
 
 Against 8 shakes, two sweeps moved 520 men from wet to dry and none the other way.
+
+## Eight kinds of men
+
+The 1,000 men of the release test, each living every type once. Their bodies stay their own. Only the habit changes.
+
+| Type | What he does | Left behind, median | Drops | Wet boxers |
+| --- | --- | ---: | ---: | ---: |
+| The Rusher | Leaves at once | 1.19 mL | 24 | 895 of 1,000 |
+| The Shaker | 8 shakes | 1.14 mL | 23 | 867 of 1,000 |
+| The Helicopter | 100 shakes | 1.11 mL | 22 | 844 of 1,000 |
+| The Scroller | Waits 60 seconds | 1.13 mL | 23 | 861 of 1,000 |
+| The Skimmer | 2 sweeps from the wrong place | 1.12 mL | 22 | 864 of 1,000 |
+| The Plumber | 2 sweeps | 0.37 mL | 7 | 347 of 1,000 |
+| The Perfectionist | 5 sweeps | 0.28 mL | 6 | 192 of 1,000 |
+| **The Gentleman** | 40° bow | 0.26 mL | 5 | **11** of 1,000 |
+
+Everyone but the Rusher and the Scroller waits 3 seconds first. The Skimmer, the Plumber and the Perfectionist add 3 shakes, and so does the Gentleman. The Helicopter shakes 5 times a second, 30° each way, which is the most anyone in the crowd does. The Skimmer sweeps from the back edge of the scrotum instead of 2 to 4 fingers behind it.
+
+**The bug it came with.** The end of the tube ignored pressure, so liquid could only fall out, never be pushed out. With gravity on it always falls, and nobody noticed. With gravity off, the last few centimetres inflated like a balloon. With the end open we ran all 20,754 simulations of the study again. The largest change was 0.7 µL, and no verdict changed.
 
 ## Does the grid matter?
 

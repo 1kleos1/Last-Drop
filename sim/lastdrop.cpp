@@ -1,4 +1,4 @@
-// Watch one drop in your terminal.   ./lastdrop --shake 8     ./lastdrop --sweep 2 --shake 3
+// Watch one drop in your terminal.   ./lastdrop --shake 8     ./lastdrop --type gentleman
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -9,7 +9,7 @@
 using namespace drop;
 
 int main(int argc, char **argv) {
-  Routine r; Man m; bool quiet = false; const char *trace = nullptr;
+  Routine r; Man m; bool quiet = false; const char *trace = nullptr; const Fix *type = nullptr;
   for (int i = 1; i < argc; i++) {
     std::string a = argv[i];
     auto val = [&] { if (i + 1 >= argc) { fprintf(stderr, "%s needs a value\n", a.c_str()); exit(2); } return atof(argv[++i]); };
@@ -21,12 +21,20 @@ int main(int argc, char **argv) {
     else if (a == "--wait") r.wait = val();
     else if (a == "--bow") r.lean = val();
     else if (a == "--man") { int id = int(val()); if (id < 0 || id > 999) { fprintf(stderr, "--man takes 0 to 999\n"); return 2; } auto p = person(2, id); m = p.man; r.start = p.habit.start; r.speed = p.habit.speed; r.seal = p.habit.seal; r.freq = p.habit.freq; r.amp = p.habit.amp; }
+    else if (a == "--type") {
+      std::string w = ++i < argc ? argv[i] : ""; type = nullptr;
+      for (auto &x : TYPES) if (w == x.name) type = &x;
+      if (!type) { fprintf(stderr, "--type takes one of:"); for (auto &x : TYPES) fprintf(stderr, " %s", x.name); fprintf(stderr, "\n"); return 2; }
+    }
+    else if (a == "--version") { puts("lastdrop 2.0.0, Which One Are You?"); return 0; }
     else if (a == "--quiet") quiet = true;
     else if (a == "--trace") { if (++i < argc) trace = argv[i]; }
     else { printf("usage: lastdrop [--wait s] [--sweep n] [--shake n] [--start fingers] [--seal 0-1]\n"
-                  "                [--speed mm/s] [--bow deg] [--man 0-999] [--quiet] [--trace file.csv]\n"); return a != "--help"; }
+                  "                [--speed mm/s] [--bow deg] [--man 0-999] [--quiet] [--trace file.csv]\n"
+                  "                [--type rusher|shaker|helicopter|scroller|skimmer|plumber|perfectionist|gentleman]\n"); return a != "--help"; }
   }
   r.seal = std::clamp(r.seal, 0., .99); r.speed = std::max(5., r.speed);
+  if (type) r = apply(r, *type);
   r.shakes = std::max(0, r.shakes); r.sweeps = std::max(0, r.sweeps); r.wait = std::max(0., r.wait);
   Sim s(m, r); FILE *tr = trace ? fopen(trace, "w") : nullptr;
   if (tr) { fprintf(tr, "t,phi,finger,lean,left"); for (int i = 0; i < s.n; i++) fprintf(tr, ",a%d", i); fprintf(tr, "\n"); }

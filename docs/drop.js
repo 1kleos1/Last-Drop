@@ -1,12 +1,12 @@
 // The solver from sim/drop.hpp, line for line, so the game and the study share one bend.
 // tests/parity.mjs checks that both give the same answer.
 (function (root) {
-  const G = 9810, PI = Math.PI, FINGER = 17, PAD = 16, DROP_UL = 50;
+  const EARTH = 9810, PI = Math.PI, FINGER = 17, PAD = 16, DROP_UL = 50;
   const rad = d => d * PI / 180, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const ramp = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 
   const MAN = { rise: 22, climb: 27, hang: 55, free_len: 65, r_bulb: 4.5, r_pen: 2.6, drag: 2, grip: .25,
-                nu: .8, gamma: 5.4e4, couple: .05, reflex: 0 };
+                nu: .8, gamma: 5.4e4, couple: .05, reflex: 0, g: EARTH };
   const ROUTINE = { wait: 3, sweeps: 0, start: 3, speed: 40, seal: .9, shakes: 0, freq: 3.5, amp: 20, lean: 0, settle: 1.5 };
 
   class Sim {
@@ -44,17 +44,17 @@
         const d = Math.abs((i + .5) * ds - h.finger) / (PAD / 2);
         cap[i] = cap0[i] * (1 - h.press * (d < 1.5 ? 1 - ramp(d - .5) : 0));
         const f = A[i] / cap[i], D = per[i] / PI, c = Math.max(.2, Math.abs(tx[i]));
-        H[i] = f <= 1 ? D * f * c : D * c + 60 * Math.min(f - 1, 6);
+        H[i] = m.g * D * Math.min(f, 1) * c + EARTH * 60 * clamp(f - 1, 0, 6);
       }
       for (let i = 1; i <= n; i++) {
         const a = i - 1, b = Math.min(i, n - 1), Af = .5 * (A[a] + A[b]);
         if (Af < 1e-7) { U[i] = 0; continue; }
         const Tx = .5 * (tx[a] + tx[b]), Ty = .5 * (ty[a] + ty[b]), W = .5 * (w[a] + w[b]);
         const c = Math.cos(h.phi * W - h.tip), sn = Math.sin(h.phi * W - h.tip);
-        let F = -G * (sn * Tx + c * Ty) + fx * Tx + fy * Ty;
+        let F = -m.g * (sn * Tx + c * Ty) + fx * Tx + fy * Ty;
         const rx = .5 * (x[a] + x[b]) - x[ip], ry = .5 * (y[a] + y[b]) - y[ip];
         F += W * (h.om * h.om * (rx * Tx + ry * Ty) - h.al * (-ry * Tx + rx * Ty));
-        if (i < n) F -= (H[b] - H[a]) / ds * G;
+        F -= ((i < n ? H[b] : 0) - H[a]) / ds;
         let u = U[i];
         const adv = u > 0 ? u * (u - U[i - 1]) / ds : (i < n ? u * (U[i + 1] - u) / ds : 0);
         const wet = per[a] / Af, stop = m.gamma * m.grip * wet / 40 * dt;
@@ -76,7 +76,7 @@
     // The scripted routine from the study. Returns the volume left behind, in uL.
     follow(routine = {}) {
       const r = { ...ROUTINE, ...routine }, h = this.hands;
-      const from = Math.max(-PAD, this.scrotum - r.start * FINGER), one = Math.max(0, this.base - from) / r.speed + .6;
+      const from = Math.max(-PAD, this.scrotum - r.start * FINGER), to = this.base, one = Math.max(0, to - from) / r.speed + .6;
       const t1 = r.wait, t2 = t1 + r.sweeps * one, end = t2 + r.shakes / r.freq + r.settle + (r.lean ? 3 : 0), run = one - .6;
       while (this.t < end) {
         const t = this.t; Object.assign(h, { finger: -1e9, press: 0, phi: 0, om: 0, al: 0 });
@@ -93,6 +93,6 @@
       return this.left();
     }
   }
-  const api = { Sim, MAN, ROUTINE, FINGER, PAD, DROP_UL, ramp, rad, clamp };
+  const api = { Sim, MAN, ROUTINE, EARTH, FINGER, PAD, DROP_UL, ramp, rad, clamp };
   if (typeof module !== "undefined") module.exports = api; else root.LastDrop = api;
 })(this);

@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 const { Sim } = createRequire(import.meta.url)("../docs/drop.js");
 
 const cases = [["8 shakes", ["--shake", "8"], { shakes: 8 }], ["2 sweeps", ["--sweep", "2", "--shake", "3"], { sweeps: 2, shakes: 3 }],
-               ["wrong start", ["--sweep", "2", "--shake", "3", "--start", "1"], { sweeps: 2, shakes: 3, start: 1 }], ["30° bow", ["--bow", "30", "--shake", "3"], { lean: 30, shakes: 3 }]];
+               ["wrong start", ["--sweep", "2", "--shake", "3", "--start", "1"], { sweeps: 2, shakes: 3, start: 1 }], ["30° bow", ["--bow", "30", "--shake", "3"], { lean: 30, shakes: 3 }],
+               ["skimmer", ["--type", "skimmer"], { sweeps: 2, shakes: 3, start: 0 }], ["gentleman", ["--type", "gentleman"], { lean: 40, shakes: 3 }]];
 let bad = 0;
 for (const [name, flags, routine] of cases) {
   const cpp = parseFloat(execFileSync("./lastdrop", ["--quiet", ...flags], { encoding: "utf8" })), js = new Sim().follow(routine) / 1000;

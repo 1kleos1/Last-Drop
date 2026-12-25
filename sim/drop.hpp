@@ -9,7 +9,7 @@
 
 namespace drop {
 
-constexpr double G = 9810, PI = 3.14159265358979323846;
+constexpr double EARTH = 9810, PI = 3.14159265358979323846;
 constexpr double DROP_UL = 50;               // one drop = 0.05 mL
 inline double rad(double d) { return d * PI / 180; }
 inline double ramp(double x) { x = std::clamp(x, 0.0, 1.0); return x * x * (3 - 2 * x); }
@@ -25,6 +25,7 @@ struct Man {                                 // one virtual anatomy
   double grip = 0.25;      // contact angle hysteresis, cos(receding) - cos(advancing)
   double nu = 0.8;         // mm^2/s, kinematic viscosity at body temperature
   double gamma = 5.4e4;    // mm^3/s^2, surface tension / density
+  double g = EARTH;        // mm/s^2, gravity
   double couple = 0.05;    // share of the shake that reaches the anchored bend
   double reflex = 0;       // share of the bend his own muscle has already emptied
 };
@@ -120,7 +121,7 @@ struct Sim {
       cap[i] = cap0[i] * (1 - press * (d < 1.5 ? 1 - ramp((d - .5)) : 0));
       double f = A[i] / cap[i], D = per[i] / PI;
       // Depth while there is room, elastic back-pressure once it is overfull.
-      H[i] = f <= 1 ? D * f * std::max(.2, std::fabs(tx[i])) : D * std::max(.2, std::fabs(tx[i])) + 60 * std::min(f - 1, 6.0);
+      H[i] = m.g * D * std::min(f, 1.0) * std::max(.2, std::fabs(tx[i])) + EARTH * 60 * std::clamp(f - 1, 0.0, 6.0);
     }
     for (int i = 1; i <= n; i++) {
       int a = i - 1, b = std::min(i, n - 1);
@@ -128,10 +129,10 @@ struct Sim {
       if (Af < 1e-7) { U[i] = 0; continue; }
       double Tx = .5 * (tx[a] + tx[b]), Ty = .5 * (ty[a] + ty[b]), W = .5 * (w[a] + w[b]);
       double c = std::cos(phi * W - tip), sn = std::sin(phi * W - tip);
-      double F = -G * (sn * Tx + c * Ty) + fx * Tx + fy * Ty;
+      double F = -m.g * (sn * Tx + c * Ty) + fx * Tx + fy * Ty;
       double rx = .5 * (x[a] + x[b]) - x[ip], ry = .5 * (y[a] + y[b]) - y[ip];
       F += W * (om * om * (rx * Tx + ry * Ty) - al * (-ry * Tx + rx * Ty));
-      if (i < n) F -= (H[b] - H[a]) / ds * G;
+      F -= ((i < n ? H[b] : 0) - H[a]) / ds;                // past the tip there is only air
       double u = U[i];
       double adv = u > 0 ? u * (u - U[i - 1]) / ds : (i < n ? u * (U[i + 1] - u) / ds : 0);
       double P = per[a], wet = P / Af;

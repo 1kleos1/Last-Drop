@@ -50,6 +50,31 @@ class Boxers(unittest.TestCase):
                 self.assertAlmostEqual(left("--man", man, *flags), old, delta=max(25, .05 * old), msg=f"man {man}, {fix}")
 
 
+class EightMen(unittest.TestCase):
+    """Runs the solver as somebody else."""
+
+    def test_the_helicopter_is_just_loud(self):
+        self.assertGreater(left("--type", "helicopter"), .9 * left("--type", "shaker"))
+
+    def test_the_skimmer_missed_a_step(self):
+        self.assertGreater(left("--type", "skimmer"), 3 * left("--type", "plumber"))
+
+    def test_the_gentleman_wins(self):
+        types = ("rusher", "shaker", "helicopter", "scroller", "skimmer", "plumber", "perfectionist")
+        self.assertLess(left("--type", "gentleman"), min(left("--type", t) for t in types))
+
+    def test_types_reproduce(self):
+        for t in ("skimmer", "perfectionist", "gentleman"):
+            for man, old in enumerate(column("types.csv", t)[:8]):
+                self.assertAlmostEqual(left("--man", man, "--type", t), old, delta=max(25, .05 * old), msg=f"man {man}, {t}")
+
+    def test_the_meeting(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        story = readme[readme.index('alt="The meeting"'):readme.index('alt="Patch notes 2.0"')]
+        for flags in ((), ("--shake", 8), ("--shake", 100), ("--sweep", 2, "--shake", 3, "--start", 0), ("--sweep", 2, "--shake", 3), ("--bow", 40, "--shake", 3)):
+            self.assertRegex(story, rf"\*\*{round(left(*flags) / 50)} drops\.?\*\*")
+
+
 class Postmortem(unittest.TestCase):
     """The study numbers in the README have to come out of data/."""
 
@@ -82,6 +107,15 @@ class Postmortem(unittest.TestCase):
         self.assertEqual([drops("start.csv", fingers_behind=n) for n in (3, 0)], [6, 21]); self.says("leaves 6 drops. Starting right behind the scrotum leaves 21")
         self.assertEqual(sum(v > WET for v in column("bow.csv", "left_ul", lean_deg=40)), 2); self.says("only 2 of 200 men")
         self.assertEqual(round(min(column("resonance.csv", "left_ul")) / 50), 13); self.says("13 of the reference man's 40 drops")
+
+    def test_types(self):
+        wet = lambda t: sum(v > WET for v in column("types.csv", t))
+        for t in ("rusher", "shaker", "helicopter", "scroller", "skimmer", "plumber", "perfectionist", "gentleman"):
+            v = column("types.csv", t); self.assertEqual(len(v), 1000)
+            self.says(f"| {median(v) / 1000:.2f} mL | {median(v) / 50:.0f} | "); self.assertRegex(self.readme, rf"The {t.capitalize()}\*{{0,2}} \|.*\| \*{{0,2}}{wet(t)}\*{{0,2}} of 1,000")
+        self.assertEqual(column("types.csv", "shaker"), column("release.csv", "shake_8")); self.assertEqual(column("types.csv", "plumber"), column("release.csv", "sweep_2"))
+        for t in ("skimmer", "plumber", "gentleman"):
+            self.says(f"{wet(t)} wet")
 
     def test_run_count(self):
         n = sum(len((ROOT / "data" / f).read_text().splitlines()) - 1 for f in ("shakes.csv", "start.csv", "resonance.csv", "bow.csv", "seal.csv", "grid.csv")) + 9 * 1000
