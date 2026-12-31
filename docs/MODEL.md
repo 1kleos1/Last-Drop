@@ -27,7 +27,7 @@ $$\frac{\partial u}{\partial t} + u\frac{\partial u}{\partial s} = \mathbf{f}\cd
 
 ## Shape
 
-The centreline starts 80° downwards, turns over 22 mm, climbs, turns over another 24 mm, then hangs. The radius shrinks smoothly from the bend to the free part. Pictures draw the tube 1.35 times wider than it is so you can see the liquid.
+The centreline starts 80° downwards, turns over 22 mm, climbs, turns over another 24 mm, then hangs. The radius shrinks smoothly from the bend to the free part. Pictures draw the tube 1.35 times wider than it is, so you can see the liquid.
 
 The simulated part is 111 to 165 mm long. Add about 45 mm for the part above the sphincter, which we leave out, and the total is 156 to 210 mm. A study of 422 men [measured a mean of 175.5 mm, range 140 to 225](https://pmc.ncbi.nlm.nih.gov/articles/PMC3507399).
 
