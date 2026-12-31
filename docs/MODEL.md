@@ -101,7 +101,7 @@ The 1,000 men of the release test, each living every type once. Their bodies sta
 
 Everyone but the Rusher and the Scroller waits 3 seconds first. The Skimmer, the Plumber and the Perfectionist add 3 shakes, and so does the Gentleman. The Helicopter shakes 5 times a second, 30° each way, which is the most anyone in the crowd does. The Skimmer sweeps from the back edge of the scrotum instead of 2 to 4 fingers behind it.
 
-**The bug it came with.** The end of the tube ignored pressure, so liquid could only fall out, never be pushed out. With gravity on it always falls, and nobody noticed. With gravity off, the last few centimetres inflated like a balloon. With the end open we ran all 20,754 simulations of the study again. The largest change was 0.7 µL, and no verdict changed.
+**The bug it came with.** The end of the tube ignored pressure, so liquid could only fall out, never be pushed out. With gravity on, it always falls, and nobody noticed. With gravity off, the last few centimetres inflated like a balloon. With the end open we ran all 20,754 simulations of the study again. The largest change was 0.7 µL, and no verdict changed.
 
 ## Does the grid matter?
 
